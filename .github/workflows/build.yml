@@ -1,0 +1,54 @@
+name: Build Unified SuperApp APK
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11'
+
+      - name: Extract Fixed Signing Fingerprints (SHA-1 / SHA-256)
+        run: |
+          keytool -list -v -keystore app/yemenbuild.keystore -storepass yemen_build_keystore_2026 -alias yb_key | grep -E "Alias name:|SHA1:|SHA256:" > signing-fingerprints.txt
+          cat signing-fingerprints.txt
+          {
+            echo "### Unified SuperApp Fingerprint (com.lynx.superapp)"
+            cat signing-fingerprints.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build Single Unified APK (:superapp)
+        run: gradle :superapp:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload Unified APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Yemen_AI_SuperApp-debug
+          path: superapp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+
+      - name: Upload Signing Fingerprints
+        uses: actions/upload-artifact@v4
+        with:
+          name: signing-fingerprints
+          path: signing-fingerprints.txt
+          if-no-files-found: error
