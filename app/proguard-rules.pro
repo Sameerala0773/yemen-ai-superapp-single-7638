@@ -1,2 +1,2 @@
-# Add project specific ProGuard rules here.
--keepattributes *Annotation*
+# Ludo Kings ProGuard rules
+-keep class com.sameer.ludokings.** { *; }
